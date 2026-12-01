@@ -14,16 +14,3 @@ joblib==1.5.3
 setuptools==83.0.0
 fastapi==0.141.0
 uvicorn==0.52.0
-dvc
-loguru==0.7.3
-typer==0.29.0
-python-dotenv==1.2.4
-tqdm==4.70.1
--e .
-pip
-ipython==9.18.1
-jupyterlab==4.6.6
-notebook==7.6.5
-matplotlib==3.11.2
-mkdocs==1.6.1
-ruff==0.17.4
