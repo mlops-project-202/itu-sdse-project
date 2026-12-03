@@ -72,7 +72,7 @@ upstream_port = 5002
 upstream_host = "127.0.0.1"
 
 # Where the endpoint lives in production
-prod_endpoint = "https://mlops-itu-jtk.ondigitalocean.app"
+prod_endpoint = "https://mlops-itu-jtk.happystone-e39469ae.norwayeast.azurecontainerapps.io"
 
 # Drift detection
 drift_default_days = 7
