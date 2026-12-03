@@ -1,0 +1,21 @@
+.git
+.github
+.dvc
+.venv
+**/__pycache__
+.ruff_cache
+.pytest_cache
+
+# Only scripts/, requirements-serve.txt and model/ are needed by the image
+data
+notebooks
+docs
+reports
+references
+dagger
+infra
+mlflow-state
+artifacts
+model_pyfunc
+
+# model/ (the downloaded training artifact) is deliberately NOT ignored

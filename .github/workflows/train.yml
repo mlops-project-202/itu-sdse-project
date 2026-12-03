@@ -3,6 +3,8 @@ name: Train model
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -36,3 +38,88 @@ jobs:
   test:
     needs: train
     uses: ./.github/workflows/test.yml
+
+# Bake the tested model into the serving image and push it to GHCR.
+  # Only on main: PRs stop after train + test.
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+ 
+      - name: Download the model artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: model
+          path: model
+ 
+      - name: Set the image name (GHCR needs it lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/model-serve" >> "$GITHUB_ENV"
+ 
+      - uses: docker/setup-buildx-action@v3
+ 
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+ 
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.model-serve
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+ 
+  # Roll the image out to Azure Container Apps with infra/azure/app.yaml.
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      APP_NAME: mlops-itu-jtk
+    steps:
+      - uses: actions/checkout@v4
+ 
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+ 
+      - name: Render the app spec
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          sed -e "s|__OWNER__|${OWNER}|g" \
+              -e "s|__TAG__|${{ github.sha }}|g" \
+              -e "s|__SUBSCRIPTION_ID__|${{ secrets.AZURE_SUBSCRIPTION_ID }}|g" \
+              -e "s|__RESOURCE_GROUP__|${{ vars.AZURE_RESOURCE_GROUP }}|g" \
+              -e "s|__ENVIRONMENT__|${{ vars.AZURE_CONTAINERAPPS_ENV }}|g" \
+              infra/azure/app.yaml > app.rendered.yaml
+ 
+      - name: Create or update the container app
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          if az containerapp show -g "${{ vars.AZURE_RESOURCE_GROUP }}" -n "$APP_NAME" >/dev/null 2>&1; then
+            az containerapp update -g "${{ vars.AZURE_RESOURCE_GROUP }}" -n "$APP_NAME" --yaml app.rendered.yaml
+          else
+            az containerapp create -g "${{ vars.AZURE_RESOURCE_GROUP }}" -n "$APP_NAME" --yaml app.rendered.yaml
+          fi
+ 
+      - name: Smoke test /health
+        run: |
+          FQDN=$(az containerapp show -g "${{ vars.AZURE_RESOURCE_GROUP }}" -n "$APP_NAME" \
+                 --query properties.configuration.ingress.fqdn -o tsv)
+          echo "Deployed to https://$FQDN"
+          # the model takes a while to load, so retry for several minutes
+          curl --fail --silent --show-error --retry 30 --retry-delay 10 --retry-all-errors \
+               "https://$FQDN/health"
