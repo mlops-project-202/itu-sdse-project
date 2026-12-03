@@ -1,0 +1,43 @@
+# Model-serving image: the trained MLflow model + the FastAPI wrapper from
+# scripts/modeling/predict.py (/health, /invocations, /infer, /version, /drift).
+#
+# Build context = repo root, with the training artifact downloaded to ./model:
+#   model/mlflow_model/          <- servable MLflow pyfunc model
+#   model/drift_baseline_stats.json, model/*.json  <- artifacts used at runtime
+#
+# Produce ./model locally with:  dagger call model export --path model
+#   docker build -f docker/Dockerfile.model-serve -t model-serve .
+#   docker run --rm -p 5001:5001 model-serve
+
+FROM python:3.13-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_EXTRA_INDEX_URL=https://download.pytorch.org/whl/cpu \
+    PYTHONPATH=/app
+
+# scripts/config.py resolves project_root as the parent of scripts/, so the
+# code must live at /app/scripts for artifacts/ and models/model to be found.
+WORKDIR /app
+
+# Dependencies first so this layer is cached between model builds.
+COPY requirements-serve.txt .
+RUN pip install -r requirements-serve.txt
+
+# Serving code
+COPY scripts/ scripts/
+
+# Packaged model
+COPY models/mlflow_model/ models/model/
+COPY models/*.json artifacts/
+
+EXPOSE 5001
+
+# Docker-only convenience (Azure uses the probes in infra/azure/app.yaml).
+# Model loading is slow, hence the long start period.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=3).status == 200 else 1)"
+
+# Starts the MLflow scoring server (internal :5002) + the FastAPI wrapper (:5001)
+CMD ["python", "-m", "scripts.modeling.predict", "serve"]

@@ -1,0 +1,17 @@
+loguru==0.7.3
+numpy==2.5.4
+pandas==3.1.1
+python-dotenv==1.2.4
+scikit-learn==1.9.1
+typer==0.29.0
+torch==2.15.0
+torchvision==0.29.2
+pillow==13.0.0
+mlflow==3.18.0
+cloudpickle==3.1.2
+boto3==1.43.127
+dvc==3.67.1
+scipy==1.18.1
+requests==2.34.2
+fastapi==0.162.2
+uvicorn==0.54.0
