@@ -205,3 +205,4 @@ cython_debug/
 /models/model/
 /model_pyfunc/
 /models
+/model
