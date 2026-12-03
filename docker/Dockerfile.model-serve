@@ -29,8 +29,8 @@ RUN pip install -r requirements-serve.txt
 COPY scripts/ scripts/
 
 # Packaged model
-COPY models/mlflow_model/ models/model/
-COPY models/*.json artifacts/
+COPY model/mlflow_model/ models/model/
+COPY model/*.json artifacts/
 
 EXPOSE 5001
 
