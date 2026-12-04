@@ -55,148 +55,22 @@ itu-sdse-project/
 └── requirements.txt       dependencies for training and the pipeline
 ```
 
-## Setup: from a fresh clone to a loaded dataset
+## How to run the code and generate the model artifact
 
-Run every command from the project's root folder (`itu-sdse-project/`).
+The pipeline has 3 stages running in the following order:
 
-### 1. Create the Python environment (Python 3.13 is required)
+| Stage | Command | What it does | Output |
+|---|---|---|---|
+| 1. Data | `python -m scripts.dataset pull` | Pull the metadata CSVs with DVC, downloads the images. | `data/images/raw`, `data/test/` |
+| 2. Features | `python -m scripts.features` | Splits the dataset and saves the artifacts | `data/processed/{train,val,test}.csv`, `artifacts/class_names.json`, `artifacts/image_statistics.json` |
+| 3. Train | `python -m scripts.modeling.train` | Trains the models, logs to MLflow then promotes the best model and exports it for serving. | `artifacts/`, `models/model/`, `mlflow-state/` |
 
-Check whether you have conda:
+## Generating model artifacts
 
-```bash
-conda --version
-```
+The workflow `.github/workflows/train.yml` runs the pipeline through Dagger and uploads the packaged model as GitHub artifacts called **`model`**.
 
-**Option A: you have conda**
-
-```bash
-conda create -n itu-sdse-project python=3.13 -y
-conda activate itu-sdse-project
-```
-
-The prompt should change from `(base)` to `(itu-sdse-project)`.
-
-**Option B: no conda.** Use Python's built-in `venv`. First check you have Python 3.13:
-
-```bash
-py -3.13 --version 
-```
-
-```bash
-py -3.13 -m venv .venv
-source .venv/Scripts/activate
-```
-
-### 2. Install the packages
-
-```bash
-pip install -r requirements.txt -r notebooks/requirements.txt
-```
-
-### 3. Check the environment
-
-```bash
-python --version  # must be 3.13
-python -c "import loguru, torch, torchvision, boto3, dvc; print('all good')"
-```
-
-### 4. Get the data
-
-```bash
-python -m scripts.dataset pull
-```
-
-### 5. Load the dataset
-
-```bash
-python -m scripts.dataset load
-```
-
-### Every time you open a new terminal
-
-Activate the environment again before running anything:
-
-```bash
-conda activate itu-sdse-project      # conda
-source .venv/bin/activate            # venv, Mac/Linux
-source .venv/Scripts/activate        # venv, Windows (Git Bash)
-```
-
-## Task
-
-Based on the input provided (see below), fork the repository and restructure the code to adhere to the concepts and ideas you have seen throughout the course. The diagram below provides a detailed overview of the structure that the solution is expected to follow.
-
-![Project architecture](./docs/project-architecture.png)
-
-For the exam submission, we expect you to submit a pdf containing:
-- the list of members of the group
-- the link to the github.com public repository hosting your solution
-  - following the above, there is *no need* to invite the teaching staff as collaborators
-
-The repository linked in the submission should contain:
-
-- A README.md file that describes the project
-- GitHub automation workflow
-- Dagger workflow (in Go)
-- All history
-
-## Inputs
-
-You are given the following material:
-- Python monoliths (see `notebooks` folder)
-- Raw input data (pulled from the object store by the training notebook)
-- Group login to https://sdse-event-engine-r5ih8.ondigitalocean.app/ for monitoring deployed model
-- DigitalOcean App Platform spec for the deployment (see `infra/digitalocean/app.yaml`)
-
-## Outputs
-
-- Your GitHub repository (including all history)
-  - A README.md file that describes the project
-  - GitHub automation workflow
-  - Dagger workflow (in Go)
-- Model artifacts produced by GitHub workflow
-- Hosted endpoint in DigitalOcean
-  - /health that returns {"status": "ok"}
-  - /invocations that take binary image payload
-  - /drift that returns model/data drift information
-
-> **NOTE:**
-> The Dagger workflow can be run locally or inside the GitHub workflow—both are viable options during development.
->
-> The Dagger workflow can run locally and can also be made to produce outputs locally during development. But when wrapping the Dagger workflow in a GitHub workflow, the output is instead stored inside the GitHub runner (i.e. a virtual machine).
->
-> Use the publicly available [`actions/upload-artifact`](https://github.com/actions/upload-artifact) to store the model artifact in the GitHub worklow pipeline.
->
-> This model artifact can then be picked up by the [action provided](https://github.com/lasselundstenjensen/itu-sdse-project-model-validator), which will run some inference tests to ensure that the correct model was trained.
-
-## How will we assess
-
-Below, we provide information on how we will assess the submission clustered around several aspects. The groups are expected to be of size 4, and you're expected to use pull requests and tests.
-
-### Versioning
-
-- Use of Git (semantic commit messages, branches, branch longevity, commit frequency/size)
-- Management of data and artifacts
-- Use of pull requests
-
-### Programming
-
-- Decomposition of Python notebook
-- Adherance to standard data science MLOps project structure
-- Presence of tests
-
-### Workflow automation
-
-- Presence of a workflow that trains the model
-- Presence of a workflow that tests the model
-- Structure of Dagger workflow
-- Orchestration of Dagger workflow through GitHub workflow
-
-### Documentation (README.md)
-
-- Description of project structure
-- How to run the code and generate the model artifact
-
-## Questions
-
-If you have any questions about the information shared here, please feel free to post them on Learnit. Answers to private emails on this topic will also be shared on Learnit, along with the original email content, so that everyone has access to the same information.
+The workflow:
+    - installs Dagger and runs `dagger call model export --path model`
+    - uploads the `model/` folder as the `model` artifact,
+   - runs the model validator action,
+   - on `main` only: builds and pushes the serving image to GHCR and deploys it.
