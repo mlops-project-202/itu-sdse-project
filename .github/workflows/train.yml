@@ -30,10 +30,11 @@ jobs:
           path: model/
 
 
-      # it expects the the model/model.pkl loaded with joblib
-      - name: Run Model Inference Test Action
-        uses: lasselundstenjensen/itu-sdse-project-model-validator@main
-        continue-on-error: true
+      - name: Upload model.pkl for the validator
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: model-pkl
+          path: model/model.pkl
 
   test:
     needs: train
