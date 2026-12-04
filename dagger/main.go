@@ -76,14 +76,14 @@ func (m *ItuSdseProject) Train() (*dagger.Container, error) {
 }
 
 // Model: the artifacts directory, plus the servable MLflow model in mlflow_model/
-// (what the serving container needs).
 func (m *ItuSdseProject) Model() (*dagger.Directory, error) {
 	c, err := m.Train()
 	if err != nil {
 		return nil, err
 	}
 	return c.Directory(artifactsDir).
-		WithDirectory("mlflow_model", c.Directory(servingModelDir)), nil
+		WithDirectory("mlflow_model", c.Directory(servingModelDir)).
+		WithFile("model.pkl", c.File(servingModelDir+"/python_model.pkl")), nil
 }
 
 func (m *ItuSdseProject) PublishServe(ctx context.Context, src *dagger.Directory,
