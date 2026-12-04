@@ -54,29 +54,6 @@ itu-sdse-project/
 ├── requirements-serve.txt dependencies of the serving image only
 └── requirements.txt       dependencies for training and the pipeline
 ```
-### How the parts fit together
-
-1. **`scripts/`** holds the ML logic. Each stage can be run on its own, for
-   example `python -m scripts.dataset pull`, or through the `Makefile`
-   (`make pipeline` runs data, features and train locally).
-2. **`dagger/`** runs the same stages in containers, in order:
-   `pull-data → features → train → model`. `serve` builds the serving
-   container from the trained model, and `publish` pushes it to ghcr.io.
-3. **`docker/Dockerfile.model-serve`** and **`requirements-serve.txt`** define the
-   lightweight image that serves the model (`/health`, `/invocations`, `/drift`).
-4. **`.github/workflows/`** calls the Dagger module: `train.yml` trains the model
-   and uploads it with `actions/upload-artifact`, and `test.yml` tests the model.
-5. **`infra/`** describes how the served image is deployed on Azure and DigitalOcean.
-
-### Data and artifacts
-
-Raw data is versioned with DVC, so Git only stores small pointer files.
-Generated outputs (`artifacts/`, `mlflow-state/`, `data/processed/`) are
-git-ignored and recreated on each pipeline run.
-
-### Tests
-
-The Go helpers have unit tests, run with `cd dagger && go test ./helpers/ -v`.
 
 ## Setup: from a fresh clone to a loaded dataset
 
