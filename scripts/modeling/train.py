@@ -34,7 +34,7 @@ import typer
 from scripts.config import (artifact_dir, artifact_path, batch_size, drift_baseline_stats_path,
                             early_stop_patience, experiment_name, image_size, inference_log_path,
                             learning_rate, model_name, model_results_path,
-                            num_classes, num_epochs, project_root, pytorch_model_path, random_state,
+                            num_classes, num_epochs, num_workers, project_root, pytorch_model_path, random_state,
                             scheduler_patience, threshold, training_run_name, transform_mean,
                             transform_std)
 
@@ -785,6 +785,7 @@ def main(
         train_transforms,
         val_transforms,
         batch_size=batch_size,
+        num_workers=num_workers,
     )
 
     if mlflow.active_run():
