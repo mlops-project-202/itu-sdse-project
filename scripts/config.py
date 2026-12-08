@@ -9,14 +9,14 @@ load_dotenv()
 project_root=Path(__file__).resolve().parents[1]
 
 # Training configuration
-num_epochs = 25
+num_epochs = 5
 batch_size = 32
 learning_rate = 0.0003
 threshold = 0.5
-early_stop_patience = 8
+early_stop_patience = 2
 scheduler_patience = 3
 random_state = 42
-
+num_workers = 2 
 train_ratio=0.70
 val_ratio=0.15
 test_ratio=0.15
