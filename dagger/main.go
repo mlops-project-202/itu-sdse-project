@@ -1,7 +1,6 @@
 package main // Every Go file
 
 import (
-	"context"
 	"dagger/itu-sdse-project/helpers"
 	"dagger/itu-sdse-project/internal/dagger"
 )
@@ -85,5 +84,3 @@ func (m *ItuSdseProject) Model() (*dagger.Directory, error) {
 		WithDirectory("mlflow_model", c.Directory(servingModelDir)).
 		WithFile("model.pkl", c.File(servingModelDir+"/python_model.pkl")), nil
 }
-
-
