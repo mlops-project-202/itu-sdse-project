@@ -20,14 +20,13 @@ itu-sdse-project/
 │   │   └── stages_test.go     tests for stages.go
 │   ├── go.mod, go.sum       Go dependencies
 │   └── main.go              pipeline functions: base, pull-data, features,
-│                            train, model, publish serve
+│                            train, model
 ├── data/                  datasets (large files tracked with DVC, not Git)
 ├── docker/                Docker setup for the model-serving image
 │   └── Dockerfile.model-serve   builds the image that serves the model
 ├── docs/                  documentation and the project architecture diagram
 ├── infra/                 deployment specs
 │   ├── azure/               Azure Container Apps spec
-│   └── digitalocean/        DigitalOcean App Platform spec
 ├── models/                exported, servable model
 ├── notebooks/             original notebook monoliths (kept for reference)
 ├── references/            reference material
